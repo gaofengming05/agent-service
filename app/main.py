@@ -1,16 +1,71 @@
-# 这是一个示例 Python 脚本。
+from contextlib import asynccontextmanager
 
-# 按 Shift+F10 执行或将其替换为您的代码。
-# 按 双击 Shift 在所有地方搜索类、文件、工具窗口、操作和设置。
+import uvicorn
+from fastapi import FastAPI
+
+from app.core.config import settings
+from app.core.logging import configure_logging,get_logger
+
+# 日志配置
+configure_logging(settings.logging.level)
+# 获取日志记录
+logger = get_logger(__name__)
 
 
-def print_hi(name):
-    # 在下面的代码行中使用断点来调试脚本。
-    print(f'Hi, {name}')  # 按 Ctrl+F8 切换断点。
+# 初始化生命周期钩子
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    logger.info("项目启动中，正在初始化...")
+    from app.infra.database import check_database,close_database
+    try:
+        # 1.导入数据库管理函数，完成数据化
+        await check_database()
+
+        yield
+    finally:
+        # 2.关闭数据库连接池
+        await close_database()
 
 
-# 按装订区域中的绿色按钮以运行脚本。
-if __name__ == '__main__':
-    print_hi('PyCharm')
 
-# 访问 https://www.jetbrains.com/help/pycharm/ 获取 PyCharm 帮助
+# 初始化FastAPI
+app = FastAPI(
+    title=settings.app.name,
+    debug=settings.app.debug,
+    lifespan=lifespan
+)
+
+from app.modules.product.router import router as product_router
+app.include_router(product_router)
+
+# 测试接口
+@app.get("/healthy",summary="健康接口描述")
+async def healthy() -> dict[str,str]:
+    logger.info("健康检测接口正常使用")
+    return {"status": "ok"}
+
+if __name__ == "__main__":
+    uvicorn.run(
+        "app.main:app",
+        host=settings.app.host,
+        port=settings.app.port,
+        reload=False
+    )
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

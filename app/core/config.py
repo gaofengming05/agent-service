@@ -28,6 +28,10 @@ class DatabaseSettings(EnvSettings):
     name: str = Field(alias="DB_NAME", default="insurance")
     user: str = Field(alias="DB_USER", default="insurance")
     password: str = Field(alias="DB_PASSWORD", default="insurance123")
+    echo: bool = Field(alias="DB_ECHO", default=False)
+    pool_size: int = Field(alias="DB_POOL_SIZE", default=5)
+    max_overflow: int = Field(alias="DB_MAX_OVERFLOW", default=10)
+    pool_recycle: int = Field(alias="DB_POOL_RECYCLE", default=1800)
 
     @computed_field
     @property
@@ -44,7 +48,7 @@ class DatabaseSettings(EnvSettings):
 class LLMSettings(EnvSettings):
     """模型相关配置"""
     api_key: str = Field(alias="DEEPSEEK_API_KEY")
-    chat_model: str = Field(alias="CHAT_MODEL", default="deepseek-v4-flash")
+    chat_model: str = Field(alias="CHAT_MODEL", default="deepseek-flash")
 
 class LoggingSettings(EnvSettings):
     """日志相关配置"""
