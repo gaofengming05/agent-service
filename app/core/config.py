@@ -1,6 +1,7 @@
 from pathlib import Path
+from secrets import token_urlsafe
 
-from pydantic import Field, computed_field, PostgresDsn
+from pydantic import Field, SecretStr, computed_field, PostgresDsn
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # 以当前文件为基准，找向上2级的父目录，也就是项目的根目录
@@ -54,11 +55,20 @@ class LoggingSettings(EnvSettings):
     """日志相关配置"""
     level: str = Field(alias="LOGGING_LEVEL", default="INFO") # 可选值：DEBUG、INFO、WARNING、ERROR、CRITICAL
 
+class UserSettings(EnvSettings):
+    secret: SecretStr = Field(
+        alias="USER_SECRET",
+        min_length=32,
+        default_factory=lambda: SecretStr(token_urlsafe(32)),
+    )
+
+
 class Settings(BaseSettings):
     app: AppSettings = Field(default_factory=AppSettings)
     db: DatabaseSettings = Field(default_factory=DatabaseSettings)
     llm: LLMSettings = Field(default_factory=LLMSettings)
     logging: LoggingSettings = Field(default_factory=LoggingSettings)
+    user: UserSettings = Field(default_factory=UserSettings)
 
 # 项目启动直接初始化
 settings = Settings()

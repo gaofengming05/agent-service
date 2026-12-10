@@ -2,7 +2,7 @@ from .models import Product
 from sqlalchemy.ext.asyncio import AsyncSession
 from decimal import Decimal
 from .repository import ProductRepository
-from .exceptions import ProductPageOutOfRangeError
+from .exceptions import ProductPageOutOfRangeError, ProductUnavailableError
 from .schemas import ProductPageResponse
 
 PRODUCT_PAGE_SIZE = 10
@@ -30,6 +30,11 @@ class ProductService:
             total_pages=total_pages,
         )
 
+
+    async def confirm_demo_order(self, product_id: int) -> None:
+        product = await self.repository.find_active_by_id(product_id)
+        if product is None:
+            raise ProductUnavailableError()
 
     async def list_candidates(
             self,

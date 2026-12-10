@@ -1,9 +1,10 @@
 
-from fastapi import FastAPI, APIRouter,Depends,Query
+from fastapi import APIRouter, Depends, Path, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from decimal import Decimal
 from app.infra.database import get_session
-from app.modules.product.schemas import ProductResponse,ProductPageResponse
+from app.modules.user.session import CurrentUser
+from app.modules.product.schemas import DemoOrderResponse, ProductResponse, ProductPageResponse
 from app.modules.product.service import ProductService
 from typing import Annotated
 
@@ -20,6 +21,16 @@ async def list_products(
         service: ProductService = Depends(get_product_service)
 ):
     return await service.list_products(page,category)
+
+
+@router.post("/{product_id}/demo-order")
+async def confirm_demo_order(
+    product_id: Annotated[int, Path(gt=0, le=2**63 - 1)],
+    _user: CurrentUser,
+    service: ProductService = Depends(get_product_service),
+) -> DemoOrderResponse:
+    await service.confirm_demo_order(product_id)
+    return DemoOrderResponse()
 
 
 @router.get("/candidates")

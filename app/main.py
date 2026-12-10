@@ -1,8 +1,8 @@
 from contextlib import asynccontextmanager
-from urllib.request import Request
-
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from starlette.responses import JSONResponse
 
 from app.core.config import settings
@@ -19,7 +19,7 @@ logger = get_logger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("项目启动中，正在初始化...")
-    from app.infra.database import check_database,close_database
+    from app.infra.database import check_database, close_database
     try:
         # 1.导入数据库管理函数，完成数据化
         await check_database()
@@ -38,10 +38,22 @@ app = FastAPI(
     lifespan=lifespan
 )
 
+from app.modules.user.router import router as user_router
 from app.modules.chat_thread.router import router as chat_thread_router
 from app.modules.product.router import router as product_router
 app.include_router(product_router)
 app.include_router(chat_thread_router)
+app.include_router(user_router)
+
+
+@app.exception_handler(RequestValidationError)
+async def handle_request_validation(request: Request, exc: RequestValidationError):
+    if request.url.path in {"/api/v1/user/login", "/api/v1/user/register"}:
+        return JSONResponse(
+            status_code=422,
+            content={"code": "INVALID_USER_INPUT", "message": "请检查填写的账户信息"},
+        )
+    return await request_validation_exception_handler(request, exc)
 
 # 测试接口
 @app.get("/healthy",summary="健康接口描述")

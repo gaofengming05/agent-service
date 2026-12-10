@@ -32,6 +32,10 @@ class ProductRepository:
         return list(products.scalars().all()),total
 
 
+    async def find_active_by_id(self, product_id: int) -> Product | None:
+        statement = select(Product).where(Product.id == product_id, Product.status == "active")
+        return await self.session.scalar(statement)
+
     async def find_candidates(
             self,
             categories: list[str],

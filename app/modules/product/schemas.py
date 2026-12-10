@@ -12,8 +12,8 @@ class ProductResponse(BaseSchema):
     clause_name: str
     category: str
     insurer: str
-    image_url: str
-    description: str
+    image_url: str | None
+    description: str | None
     min_premium: Decimal | None
     max_premium: Decimal | None
     target_group: str | None
@@ -34,3 +34,7 @@ class ProductPageResponse(BaseSchema):
     page_size: int
     total: int
     total_pages: int
+
+
+class DemoOrderResponse(BaseSchema):
+    message: str = "下单成功"
