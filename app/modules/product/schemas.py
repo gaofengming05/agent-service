@@ -24,3 +24,13 @@ class ProductResponse(BaseSchema):
     @classmethod
     def normalize_highlights(cls, value: list[str] | None) -> list[str]:
         return value or []
+
+
+class ProductPageResponse(BaseSchema):
+    """产品分页查询结果"""
+
+    items: list[ProductResponse]
+    page: int
+    page_size: int
+    total: int
+    total_pages: int

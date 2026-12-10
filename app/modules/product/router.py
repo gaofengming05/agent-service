@@ -3,7 +3,7 @@ from fastapi import FastAPI, APIRouter,Depends,Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from decimal import Decimal
 from app.infra.database import get_session
-from app.modules.product.schemas import ProductResponse
+from app.modules.product.schemas import ProductResponse,ProductPageResponse
 from app.modules.product.service import ProductService
 from typing import Annotated
 
@@ -13,12 +13,13 @@ def get_product_service(session: AsyncSession = Depends(get_session)):
     return ProductService(session)
 
 
-@router.get("",response_model=list[ProductResponse])
+@router.get("",response_model=ProductPageResponse)
 async def list_products(
+        page: int = Query(default=1,ge=1),
         category: str | None = None,
         service: ProductService = Depends(get_product_service)
-) -> list[ProductResponse]:
-    return await service.list_products(category)
+):
+    return await service.list_products(page,category)
 
 
 @router.get("/candidates")

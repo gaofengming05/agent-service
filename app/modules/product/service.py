@@ -2,16 +2,34 @@ from .models import Product
 from sqlalchemy.ext.asyncio import AsyncSession
 from decimal import Decimal
 from .repository import ProductRepository
+from .exceptions import ProductPageOutOfRangeError
+from .schemas import ProductPageResponse
 
+PRODUCT_PAGE_SIZE = 10
 
 class ProductService:
 
     def __init__(self,session: AsyncSession):
         self.session = session
         self.repository = ProductRepository(session)
+    async def list_products(
+            self,
+            page: int = 1,
+            category: str | None = None
+    ) ->ProductPageResponse:
+        page_size = PRODUCT_PAGE_SIZE
+        products,total = await self.repository.query_by_category_page(page,page_size,category)
+        total_pages = (total + page_size - 1) // page_size
+        if page > max(total_pages, 1):
+            raise ProductPageOutOfRangeError()
+        return ProductPageResponse(
+            items=products,
+            page=page,
+            page_size=page_size,
+            total =total,
+            total_pages=total_pages,
+        )
 
-    async def list_products(self,category: str | None = None) -> list[Product]:
-        return await self.repository.query_by_category(category)
 
     async def list_candidates(
             self,
