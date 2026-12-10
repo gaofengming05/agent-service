@@ -1,6 +1,5 @@
 from uuid import UUID
-from pydantic import Field
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, Response,status
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.chat_thread.schemas import ChatThreadCreate,ChatThreadResponse
 from app.infra.database import get_session
@@ -38,3 +37,12 @@ async def rename(
         service: ChatThreadService = Depends(get_chat_thread_service),
 ):
     return await service.rename(user_id,thread_id, request.title)
+
+@router.delete("/{thread_id}")
+async def delete(
+        thread_id: UUID,
+        user_id: int = Header(alias="x-user-id"),
+        service: ChatThreadService = Depends(get_chat_thread_service),
+):
+    await service.delete(thread_id, user_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

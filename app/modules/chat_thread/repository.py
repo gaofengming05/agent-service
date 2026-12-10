@@ -34,7 +34,11 @@ class ChatThreadRepository:
             )
         )
 
-
+    async def delete(
+            self,
+            thread: ChatThread
+    ):
+        await self.session.delete(thread)
 
 
 
