@@ -1,9 +1,12 @@
 from contextlib import asynccontextmanager
+from urllib.request import Request
 
 import uvicorn
 from fastapi import FastAPI
+from starlette.responses import JSONResponse
 
 from app.core.config import settings
+from app.core.exceptions import ApplicationError
 from app.core.logging import configure_logging,get_logger
 
 # 日志配置
@@ -35,14 +38,29 @@ app = FastAPI(
     lifespan=lifespan
 )
 
+from app.modules.chat_thread.router import router as chat_thread_router
 from app.modules.product.router import router as product_router
 app.include_router(product_router)
+app.include_router(chat_thread_router)
 
 # 测试接口
 @app.get("/healthy",summary="健康接口描述")
 async def healthy() -> dict[str,str]:
     logger.info("健康检测接口正常使用")
     return {"status": "ok"}
+
+# 统一异常处理
+@app.exception_handler(ApplicationError)
+def handler_exception(request: Request,exc: ApplicationError):
+    logger.error(f"处理异常，请求路径:{request.url}，异常信息:{exc}")
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "code": exc.code,
+            "message": exc.message,
+        }
+    )
+
 
 if __name__ == "__main__":
     uvicorn.run(

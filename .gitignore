@@ -1,5 +1,6 @@
 # PyCharm 本地配置
 .idea/
+/notebooks/
 
 # Python 虚拟环境和缓存
 .venv/
