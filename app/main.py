@@ -1,3 +1,4 @@
+import sys
 from contextlib import asynccontextmanager
 import uvicorn
 from fastapi import FastAPI, Request
@@ -20,15 +21,17 @@ logger = get_logger(__name__)
 async def lifespan(app: FastAPI):
     logger.info("项目启动中，正在初始化...")
     from app.infra.database import check_database, close_database
+    from app.infra.checkpointer import init_checkpointer,close_checkpointer
     try:
         # 1.导入数据库管理函数，完成数据化
         await check_database()
-
+        await init_checkpointer()
         yield
     finally:
         # 2.关闭数据库连接池
+        logger.info("应用关闭中...")
         await close_database()
-
+        await close_checkpointer()
 
 
 # 初始化FastAPI
@@ -79,7 +82,8 @@ if __name__ == "__main__":
         "app.main:app",
         host=settings.app.host,
         port=settings.app.port,
-        reload=False
+        reload=False,
+        loop= "asyncio:SelectorEventLoop" if sys.platform == "win32" else "auto",
     )
 
 
