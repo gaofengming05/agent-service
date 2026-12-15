@@ -5,6 +5,8 @@ from langchain.chat_models import init_chat_model
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from app.core.logging import get_logger
 from app.core.config import settings
+from .tools import query_candidate_products
+
 
 logger = get_logger(__name__)
 
@@ -28,7 +30,7 @@ async def init_insurance_agent(checkpointer:AsyncPostgresSaver):
     # 创建agent，绑定model、tool、checkpointer
     agent = create_agent(
         model=model,
-        tools=[],
+        tools=[query_candidate_products],
         checkpointer=checkpointer,
         system_prompt=SYSTEM_PROMPT,
     )
