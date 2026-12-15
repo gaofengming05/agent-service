@@ -27,7 +27,8 @@ async def lifespan(app: FastAPI):
         # 1.导入数据库管理函数，完成数据化
         await check_database()
         checkpointer = await init_checkpointer()
-        agent = await init_insurance_agent(checkpointer)
+        # 初始化agent并将其保存在FastAPi的全局State中，一切进入FastAPI的请求都共享这个State
+        app.state.agent = await init_insurance_agent(checkpointer)
         yield
     finally:
         # 2.关闭数据库连接池
@@ -46,9 +47,11 @@ app = FastAPI(
 from app.modules.user.router import router as user_router
 from app.modules.chat_thread.router import router as chat_thread_router
 from app.modules.product.router import router as product_router
+from app.modules.chat.router import router as chat_router
 app.include_router(product_router)
 app.include_router(chat_thread_router)
 app.include_router(user_router)
+app.include_router(chat_router)
 
 
 @app.exception_handler(RequestValidationError)
