@@ -1,7 +1,7 @@
 from uuid import UUID
-from fastapi import APIRouter, Depends, Response,status
+from fastapi import APIRouter, Depends, Response,status,Request
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.modules.chat_thread.schemas import ChatThreadCreate,ChatThreadResponse
+from app.modules.chat_thread.schemas import ChatThreadCreate, ChatThreadResponse, ChatHistoryResponse
 from app.infra.database import get_session
 from app.modules.chat_thread.service import ChatThreadService
 from app.modules.user.session import CurrentUser
@@ -9,8 +9,12 @@ from app.modules.user.session import CurrentUser
 
 router = APIRouter(prefix='/api/v1/chat-threads', tags=["会话管理相关接口"])
 
-def get_chat_thread_service(session: AsyncSession = Depends(get_session)):
-    return ChatThreadService(session)
+def get_chat_thread_service(
+        request: Request,
+        session: AsyncSession = Depends(get_session)
+):
+    agent = request.app.state.agent
+    return ChatThreadService(session,agent)
 
 @router.post("",response_model=ChatThreadResponse)
 async def add(
@@ -46,3 +50,12 @@ async def delete(
 ):
     await service.delete(thread_id, user.id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+@router.get("/{thread_id}/messages",response_model=ChatHistoryResponse)
+async def list_messages(
+        user: CurrentUser,
+        thread_id: UUID,
+        service: ChatThreadService = Depends(get_chat_thread_service),
+):
+    """查询用户指定会话"""
+    return await service.get_chat_history(user.id, thread_id)

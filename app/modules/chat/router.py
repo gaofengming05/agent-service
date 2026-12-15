@@ -24,9 +24,6 @@ async def chat(
     async for sse in service.chat_stream(user.id,request):
         yield sse
 
-@router.get("/{thread_id}/messages")
-async def get_messages()
-
 
 
 

@@ -20,7 +20,20 @@ class ChatThreadResponse(BaseSchema):
     created_at: datetime
     updated_at: datetime
 
+from typing import Any, Literal
 
+class ChatMessageResponse(BaseSchema):
+    """历史消息"""
+
+    role: Literal["user", "assistant"]
+    content: str
+
+
+class ChatHistoryResponse(BaseSchema):
+    """会话历史响应"""
+
+    thread_id: UUID
+    messages: list[ChatMessageResponse]
 
 
 
