@@ -3,6 +3,7 @@ from langgraph.graph.state import CompiledStateGraph
 from langchain.messages import HumanMessage
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.schemas import InsuranceAgentContext
 from app.modules.chat.schemas import ChatRequest
 from app.modules.chat_thread.exceptions import ChatThreadNotFoundError
 from app.modules.chat_thread.repository import ChatThreadRepository
@@ -27,7 +28,8 @@ class ChatService:
         stream = await self.agent.astream_events(
             _input,
             config,
-            version="v3"
+            version="v3",
+            context=InsuranceAgentContext(user_id=user_id),
         )
 
         async for message in stream.messages:
