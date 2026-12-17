@@ -5,7 +5,7 @@ from fastapi import FastAPI, Request
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from starlette.responses import JSONResponse
-
+from app.agents.orchestrator import init_insurance_agent
 from app.core.config import settings
 from app.core.exceptions import ApplicationError
 from app.core.logging import configure_logging,get_logger
@@ -22,17 +22,18 @@ async def lifespan(app: FastAPI):
     logger.info("项目启动中，正在初始化...")
     from app.infra.database import check_database, close_database
     from app.infra.checkpointer import init_checkpointer,close_checkpointer
-    from app.agents.insurance_advisor import  init_insurance_agent
+    from app.rag import close_rag
     try:
         # 1.导入数据库管理函数，完成数据化
         await check_database()
         checkpointer = await init_checkpointer()
-        # 初始化agent并将其保存在FastAPi的全局State中，一切进入FastAPI的请求都共享这个State
+        # 初始化agent并将其保存在FastAPI的全局State中，一切进入FastAPI的请求都共享这个State
         app.state.agent = await init_insurance_agent(checkpointer)
         yield
     finally:
         # 2.关闭数据库连接池
         logger.info("应用关闭中...")
+        close_rag()
         await close_database()
         await close_checkpointer()
 

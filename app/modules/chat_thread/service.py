@@ -1,10 +1,11 @@
-from langchain_core.messages import HumanMessage, AIMessage
+from uuid import UUID
+
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langgraph.graph.state import CompiledStateGraph
 from sqlalchemy.ext.asyncio import AsyncSession
+from app.agents.schemas import ClauseSource
 from app.modules.chat_thread.models import ChatThread
 from app.modules.chat_thread.repository import ChatThreadRepository
-from uuid import UUID
-from sqlalchemy import update
 from app.modules.chat_thread.exceptions import ChatThreadNotFoundError
 from app.modules.chat_thread.schemas import ChatHistoryResponse,ChatMessageResponse
 
@@ -51,7 +52,7 @@ class ChatThreadService:
             thread = await self.repository.required_owner(user_id, thread_id)
             if thread is None:
                 raise ChatThreadNotFoundError
-            await self.agent.checkpointer.adelete_thread(thread_id)
+            await self.agent.checkpointer.adelete_thread(str(thread_id))
             await self.repository.delete(thread)
 
 
@@ -64,17 +65,38 @@ class ChatThreadService:
         chat_thread = await self.repository.required_owner(user_id, thread_id)
         if not chat_thread:
             raise ChatThreadNotFoundError
-        config = {"configurable": {"thread_id": thread_id}}
-        state_snapshot = await self.agent.aget_state(config)
+        config = {"configurable": {"thread_id": str(thread_id)}}
+        snapshot = await self.agent.aget_state(config)
+        additional_info = snapshot.values.get("additional_info", {})
         messages = []
-        for message in state_snapshot.values.get("messages",[]):
+        legacy_sources: dict[str, ClauseSource] = {}
+        for message in snapshot.values.get("messages", []):
             if isinstance(message, HumanMessage):
-                role = "user"
-            elif isinstance(message,AIMessage):
+                legacy_sources.clear()
+                role, info = "user", None
+            elif isinstance(message, AIMessage):
                 role = "assistant"
-            else: continue
-            if message.content:
-                messages.append(ChatMessageResponse(role=role,content=message.text))
-        return ChatHistoryResponse(thread_id=thread_id,messages=messages)
+                info = additional_info.get(message.id)
+                if info is None and legacy_sources:
+                    cited = {
+                        key: source for key, source in legacy_sources.items() if f"[{key}]" in message.text
+                    }
+                    if cited:
+                        info = {"clause_sources": cited}
+            else:
+                # 兼容旧版已经保存在检查点里的引用。
+                if isinstance(message, ToolMessage) and message.name == "query_product_clause":
+                    if isinstance(message.artifact, dict):
+                        legacy_sources.update(message.artifact.get("clause_sources", {}))
+                continue
+            if message.text:
+                messages.append(
+                    ChatMessageResponse(role=role, content=message.text, additional_info=info)
+                )
+        return ChatHistoryResponse(
+            thread_id=thread_id,
+            messages=messages,
+            interrupt=snapshot.interrupts[0].value if snapshot.interrupts else None,
+        )
 
 

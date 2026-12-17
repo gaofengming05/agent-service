@@ -70,6 +70,10 @@ class UserSettings(EnvSettings):
         default_factory=lambda: SecretStr(token_urlsafe(32)),
     )
 
+class RAGSettings(EnvSettings):
+    """RAG相关配置"""
+    mineru_token: str = Field(alias="MINERU_TOKEN")
+    milvus_url: str = Field(alias="MILVUS_URL")
 
 class Settings(BaseSettings):
     app: AppSettings = Field(default_factory=AppSettings)
@@ -77,6 +81,7 @@ class Settings(BaseSettings):
     llm: LLMSettings = Field(default_factory=LLMSettings)
     logging: LoggingSettings = Field(default_factory=LoggingSettings)
     user: UserSettings = Field(default_factory=UserSettings)
+    rag: RAGSettings = Field(default_factory=RAGSettings)
 
 # 项目启动直接初始化
 settings = Settings()

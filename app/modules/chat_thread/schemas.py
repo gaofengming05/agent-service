@@ -1,7 +1,10 @@
 from datetime import datetime
+from typing import Literal
 from uuid import UUID
 from pydantic import Field,field_validator
+from app.agents.schemas import AdditionalInfo
 from app.common.schemas import BaseSchema
+from app.modules.insurance_plan.schemas import InsurancePlanCreate
 
 class ChatThreadCreate(BaseSchema):
     """创建会话请求"""
@@ -20,13 +23,18 @@ class ChatThreadResponse(BaseSchema):
     created_at: datetime
     updated_at: datetime
 
-from typing import Any, Literal
-
 class ChatMessageResponse(BaseSchema):
     """历史消息"""
 
     role: Literal["user", "assistant"]
     content: str
+    additional_info: AdditionalInfo | None = None
+
+
+class PlanInterruptResponse(BaseSchema):
+    plan: InsurancePlanCreate
+    confirm_info: str
+    action: list[Literal["approve", "reject"]]
 
 
 class ChatHistoryResponse(BaseSchema):
@@ -34,6 +42,7 @@ class ChatHistoryResponse(BaseSchema):
 
     thread_id: UUID
     messages: list[ChatMessageResponse]
+    interrupt: PlanInterruptResponse | None = None
 
 
 
